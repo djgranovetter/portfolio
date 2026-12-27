@@ -424,6 +424,7 @@ function position(p, f = 100, targetCtx = ctx) {
 	return Math.round(whichPosition * f / 100);
 }
 
+
 function displayText(
 	txtStr, txtX, txtY, txtFont, txtStyle,
 	txtSize, txtAlign, txtColor, targetCtx = ctx
@@ -496,22 +497,20 @@ function displayText(
 		txtX = position("w", 50, targetCtx);
 	}
 
-	let startY = txtY;
+	// Determine whether this is top or bottom text.
 
-	if (txtY <= position("h", 50, targetCtx)) {
-		startY -= (lines.length - 1) * txtSize * 0.6;
-	} else {
-		startY += (lines.length - 1) * txtSize * 0.6;
-	}
+	let isTop = txtY <= position("h", 50, targetCtx);
+
+	// Center the lines around the original text position.
+
+	let startY = isTop
+		? txtY - (lines.length - 1) * txtSize * 0.6
+		: txtY - (lines.length - 1) * txtSize * 0.6;
+
+	// Always draw lines in their original reading order.
 
 	for (let i = 0; i < lines.length; i++) {
-		let y;
-
-		if (txtY <= position("h", 50, targetCtx)) {
-			y = startY + i * txtSize * 1.2;
-		} else {
-			y = startY - i * txtSize * 1.2;
-		}
+		let y = startY + i * txtSize * 1.2;
 
 		if (txtStyle === "outline") {
 			targetCtx.strokeText(lines[i], txtX, y);
