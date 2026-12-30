@@ -425,6 +425,7 @@ function position(p, f = 100, targetCtx = ctx) {
 }
 
 
+
 function displayText(
 	txtStr, txtX, txtY, txtFont, txtStyle,
 	txtSize, txtAlign, txtColor, targetCtx = ctx
@@ -444,7 +445,12 @@ function displayText(
 	targetCtx.lineWidth = Math.max(1, Math.round(0.10 * txtSize));
 	targetCtx.fillStyle = txtColor;
 
-	let maxWidth = Math.round(0.90 * targetCtx.canvas.width);
+	// Account for the outline so it doesn't extend beyond the image.
+
+	let maxWidth = Math.round(
+		0.90 * targetCtx.canvas.width - targetCtx.lineWidth
+	);
+
 	let maxLines = 3;
 
 	let selectedSize = document.getElementById("text_size").value;
@@ -469,6 +475,13 @@ function displayText(
 	for (let word of words) {
 		if (!word) continue;
 
+		// An individual word must fit inside the available width.
+
+		if (targetCtx.measureText(word).width > maxWidth) {
+			page.doProblem("Text is too long!");
+			return;
+		}
+
 		let testLine = currentLine
 			? currentLine + " " + word
 			: word;
@@ -478,8 +491,8 @@ function displayText(
 				lines.push(currentLine);
 				currentLine = word;
 			} else {
-				lines.push(word);
-				currentLine = "";
+				page.doProblem("Text is too long!");
+				return;
 			}
 		} else {
 			currentLine = testLine;
@@ -487,6 +500,8 @@ function displayText(
 	}
 
 	if (currentLine) lines.push(currentLine);
+
+	// Make sure the number of lines is acceptable.
 
 	if (lines.length > maxLines) {
 		page.doProblem("Text is too long!");
@@ -497,17 +512,9 @@ function displayText(
 		txtX = position("w", 50, targetCtx);
 	}
 
-	// Determine whether this is top or bottom text.
+	// Preserve the correct reading order for both top and bottom text.
 
-	let isTop = txtY <= position("h", 50, targetCtx);
-
-	// Center the lines around the original text position.
-
-	let startY = isTop
-		? txtY - (lines.length - 1) * txtSize * 0.6
-		: txtY - (lines.length - 1) * txtSize * 0.6;
-
-	// Always draw lines in their original reading order.
+	let startY = txtY - (lines.length - 1) * txtSize * 0.6;
 
 	for (let i = 0; i < lines.length; i++) {
 		let y = startY + i * txtSize * 1.2;
