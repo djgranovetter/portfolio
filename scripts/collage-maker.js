@@ -426,6 +426,7 @@ function position(p, f = 100, targetCtx = ctx) {
 
 
 
+
 function displayText(
 	txtStr, txtX, txtY, txtFont, txtStyle,
 	txtSize, txtAlign, txtColor, targetCtx = ctx
@@ -445,7 +446,8 @@ function displayText(
 	targetCtx.lineWidth = Math.max(1, Math.round(0.10 * txtSize));
 	targetCtx.fillStyle = txtColor;
 
-	// Account for the outline so it doesn't extend beyond the image.
+	// Reserve 10% of the canvas width for margins.
+	// Also account for the outline thickness.
 
 	let maxWidth = Math.round(
 		0.90 * targetCtx.canvas.width - targetCtx.lineWidth
@@ -466,7 +468,7 @@ function displayText(
 		}
 	}
 
-	// Break text into lines without losing words.
+	// Split text into words and construct appropriately sized lines.
 
 	let words = txtStr.trim().split(/\s+/);
 	let lines = [];
@@ -475,7 +477,7 @@ function displayText(
 	for (let word of words) {
 		if (!word) continue;
 
-		// An individual word must fit inside the available width.
+		// Reject individual words that cannot fit.
 
 		if (targetCtx.measureText(word).width > maxWidth) {
 			page.doProblem("Text is too long!");
@@ -499,9 +501,11 @@ function displayText(
 		}
 	}
 
-	if (currentLine) lines.push(currentLine);
+	if (currentLine) {
+		lines.push(currentLine);
+	}
 
-	// Make sure the number of lines is acceptable.
+	// Enforce the maximum number of lines.
 
 	if (lines.length > maxLines) {
 		page.doProblem("Text is too long!");
@@ -512,18 +516,25 @@ function displayText(
 		txtX = position("w", 50, targetCtx);
 	}
 
-	// Preserve the correct reading order for both top and bottom text.
+	// Center the lines around the original text position.
 
 	let startY = txtY - (lines.length - 1) * txtSize * 0.6;
+
+	// Draw in normal reading order.
+	// maxWidth also acts as a final safety limit when drawing.
 
 	for (let i = 0; i < lines.length; i++) {
 		let y = startY + i * txtSize * 1.2;
 
 		if (txtStyle === "outline") {
-			targetCtx.strokeText(lines[i], txtX, y);
+			targetCtx.strokeText(
+				lines[i], txtX, y, maxWidth
+			);
 		}
 
-		targetCtx.fillText(lines[i], txtX, y);
+		targetCtx.fillText(
+			lines[i], txtX, y, maxWidth
+		);
 	}
 
 	targetCtx.miterLimit = 10;
